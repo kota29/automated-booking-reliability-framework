@@ -83,9 +83,6 @@ jobs:
       - name: Install framework dependencies
         run: npm ci
 
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium firefox webkit
-
       - name: Start Easy!Appointments v1.6.1 container and initialize MySQL schema
         run: |
           mkdir -p "${{ github.workspace }}/.ci-cache"
@@ -170,7 +167,7 @@ jobs:
             });
             await req('POST', '/providers', {
               firstName: 'Liam', lastName: 'Murphy', email: 'liam.murphy@example.org', phone: '+353871112233', timezone: 'Europe/Dublin',
-              services: [1, s2.id], settings: { username: 'liammurphy', password: 'Password123!', workingPlan: JSON.parse(workingPlan) },
+              services: [1, s2.id], settings: { username: 'liammurphy', password: 'Password123!', calendarView: 'default', workingPlan: JSON.parse(workingPlan) },
             });
             await req('POST', '/customers', {
               firstName: 'Aoife', lastName: 'Byrne', email: 'aoife.byrne@example.org', phone: '+353872223344', timezone: 'Europe/Dublin',
@@ -181,15 +178,39 @@ jobs:
           })();
           EOF
 
+      - name: Pull official Playwright v1.60.0 container image
+        run: docker pull mcr.microsoft.com/playwright:v1.60.0-noble
+
       - name: Run deterministic UI, API, MySQL, E2E & Regression reliability gate
-        run: npx playwright test --project=Chromium --project=API --project=DB --project=Concurrency --grep-invert "CONC-01|CONC-03"
+        run: |
+          docker run --rm --network host --ipc=host \
+            -v "${{ github.workspace }}:/work" -w /work \
+            -e CI -e ENV -e BASE_URL -e API_BASE_URL \
+            -e DB_HOST -e DB_PORT -e DB_USER -e DB_PASSWORD -e DB_NAME \
+            -e EA_ADMIN_USERNAME -e EA_ADMIN_PASSWORD -e EA_API_TOKEN -e EA_STORAGE_CACHE_DIR \
+            mcr.microsoft.com/playwright:v1.60.0-noble \
+            sh -c 'npx playwright test --project=Chromium --project=API --project=DB --project=Concurrency --grep-invert "CONC-01|CONC-03"; rc=$?; chmod -R a+rwX /work/playwright-report /work/allure-results /work/test-results /work/logs 2>/dev/null || true; exit $rc'
 
       - name: Run live TOCTOU concurrency race probes (tracks BUG-01)
         continue-on-error: true
-        run: npx playwright test --project=Concurrency -g "CONC-01|CONC-03"
+        run: |
+          docker run --rm --network host --ipc=host \
+            -v "${{ github.workspace }}:/work" -w /work \
+            -e CI -e ENV -e BASE_URL -e API_BASE_URL \
+            -e DB_HOST -e DB_PORT -e DB_USER -e DB_PASSWORD -e DB_NAME \
+            -e EA_ADMIN_USERNAME -e EA_ADMIN_PASSWORD -e EA_API_TOKEN -e EA_STORAGE_CACHE_DIR \
+            mcr.microsoft.com/playwright:v1.60.0-noble \
+            sh -c 'npx playwright test --project=Concurrency -g "CONC-01|CONC-03"; rc=$?; chmod -R a+rwX /work/playwright-report /work/allure-results /work/test-results /work/logs 2>/dev/null || true; exit $rc'
 
       - name: Run Cross-Browser Smoke suite (Chromium, Firefox, WebKit)
-        run: npm run test:cross-browser
+        run: |
+          docker run --rm --network host --ipc=host \
+            -v "${{ github.workspace }}:/work" -w /work \
+            -e CI -e ENV -e BASE_URL -e API_BASE_URL \
+            -e DB_HOST -e DB_PORT -e DB_USER -e DB_PASSWORD -e DB_NAME \
+            -e EA_ADMIN_USERNAME -e EA_ADMIN_PASSWORD -e EA_API_TOKEN -e EA_STORAGE_CACHE_DIR \
+            mcr.microsoft.com/playwright:v1.60.0-noble \
+            sh -c 'npm run test:cross-browser; rc=$?; chmod -R a+rwX /work/playwright-report /work/allure-results /work/test-results /work/logs 2>/dev/null || true; exit $rc'
 
       - name: Upload Playwright HTML report
         if: always()
