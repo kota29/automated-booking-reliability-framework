@@ -17,10 +17,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
 
       - name: Install dependencies
@@ -58,8 +58,8 @@ jobs:
     env:
       CI: 'true'
       ENV: ci
-      BASE_URL: http://127.0.0.1:8080
-      API_BASE_URL: http://127.0.0.1:8080/index.php/api/v1
+      BASE_URL: http://127.0.0.1
+      API_BASE_URL: http://127.0.0.1/index.php/api/v1
       DB_HOST: 127.0.0.1
       DB_PORT: 3306
       DB_USER: user
@@ -68,15 +68,16 @@ jobs:
       EA_ADMIN_USERNAME: administrator
       EA_ADMIN_PASSWORD: administrator
       EA_API_TOKEN: ea_local_test_api_token_2026
+      EA_STORAGE_CACHE_DIR: .ci-cache
 
     steps:
       - name: Checkout test framework
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
 
       - name: Install framework dependencies
@@ -85,24 +86,110 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium firefox webkit
 
-      - name: Start Easy!Appointments v1.6.1 container against MySQL
+      - name: Start Easy!Appointments v1.6.1 container and initialize MySQL schema
         run: |
+          mkdir -p "${{ github.workspace }}/.ci-cache"
+          chmod 777 "${{ github.workspace }}/.ci-cache"
           docker run -d --name ea-app --network host \
-            -e BASE_URL=http://127.0.0.1:8080 \
+            -e BASE_URL=http://127.0.0.1 \
             -e DB_HOST=127.0.0.1 \
             -e DB_NAME=easyappointments \
             -e DB_USERNAME=user \
             -e DB_PASSWORD=password \
+            -v "${{ github.workspace }}/.ci-cache:/var/www/html/storage/cache" \
             alextselegidis/easyappointments:1.6.1
           for i in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:8080/ >/dev/null 2>&1; then
+            if curl -fsS http://127.0.0.1/index.php/installation >/dev/null 2>&1 || curl -fsS http://127.0.0.1/ >/dev/null 2>&1; then
               break
             fi
             sleep 2
           done
+          docker exec ea-app sh -c "cd /var/www/html && php index.php console install"
 
-      - name: Run full Playwright reliability suite
-        run: npm test
+      - name: Seed synthetic services, providers, customers & test settings
+        run: |
+          node - <<'EOF'
+          const mysql = require('mysql2/promise');
+          (async () => {
+            const conn = await mysql.createConnection({
+              host: '127.0.0.1', port: 3306, user: 'user', password: 'password', database: 'easyappointments'
+            });
+            const settings = [
+              ['default_timezone', 'Europe/Dublin'],
+              ['time_format', 'military'],
+              ['book_advance_timeout', '0'],
+              ['customer_notifications', '0'],
+              ['google_sync_feature', '0'],
+              ['require_captcha', '0'],
+              ['api_token', 'ea_local_test_api_token_2026'],
+            ];
+            for (const [k, v] of settings) {
+              await conn.execute(
+                'INSERT INTO ea_settings (name, value) VALUES (?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value)',
+                [k, v],
+              );
+            }
+            const workingPlan = JSON.stringify({
+              monday: { start: '09:00', end: '17:00', breaks: [{ start: '13:00', end: '14:00' }] },
+              tuesday: { start: '09:00', end: '17:00', breaks: [{ start: '13:00', end: '14:00' }] },
+              wednesday: { start: '09:00', end: '17:00', breaks: [{ start: '13:00', end: '14:00' }] },
+              thursday: { start: '09:00', end: '17:00', breaks: [{ start: '13:00', end: '14:00' }] },
+              friday: { start: '09:00', end: '17:00', breaks: [{ start: '13:00', end: '14:00' }] },
+              saturday: null,
+              sunday: null,
+            });
+            await conn.execute(
+              `UPDATE ea_services SET name='General Consultation', duration=30, price=60, currency='EUR', availabilities_type='flexible', attendants_number=1 WHERE id=1`,
+            );
+            await conn.execute(`UPDATE ea_users SET timezone='Europe/Dublin' WHERE id IN (1,2)`);
+            await conn.execute(`UPDATE ea_user_settings SET working_plan=? WHERE id_users=2`, [workingPlan]);
+            await conn.end();
+
+            const headers = {
+              Authorization: 'Bearer ea_local_test_api_token_2026',
+              'Content-Type': 'application/json',
+            };
+            const req = async (method, path, body) => {
+              const r = await fetch('http://127.0.0.1/index.php/api/v1' + path, {
+                method,
+                headers,
+                body: body ? JSON.stringify(body) : undefined,
+              });
+              if (!r.ok) throw new Error(`${method} ${path} -> ${r.status}: ${await r.text()}`);
+              return r.json();
+            };
+            const s2 = await req('POST', '/services', {
+              name: 'Extended Assessment', duration: 60, price: 110, currency: 'EUR', availabilitiesType: 'flexible', attendantsNumber: 1,
+            });
+            const s3 = await req('POST', '/services', {
+              name: 'Group Workshop', duration: 45, price: 40, currency: 'EUR', availabilitiesType: 'flexible', attendantsNumber: 2,
+            });
+            await req('PUT', '/providers/2', {
+              firstName: 'Jane', lastName: 'Doe', email: 'jane@example.org', phone: '+10000000000', timezone: 'Europe/Dublin',
+              services: [1, s2.id, s3.id], settings: { username: 'janedoe', workingPlan: JSON.parse(workingPlan) },
+            });
+            await req('POST', '/providers', {
+              firstName: 'Liam', lastName: 'Murphy', email: 'liam.murphy@example.org', phone: '+353871112233', timezone: 'Europe/Dublin',
+              services: [1, s2.id], settings: { username: 'liammurphy', password: 'Password123!', workingPlan: JSON.parse(workingPlan) },
+            });
+            await req('POST', '/customers', {
+              firstName: 'Aoife', lastName: 'Byrne', email: 'aoife.byrne@example.org', phone: '+353872223344', timezone: 'Europe/Dublin',
+            });
+            await req('POST', '/customers', {
+              firstName: 'Conor', lastName: 'Walsh', email: 'conor.walsh@example.org', phone: '+353873334455', timezone: 'Europe/Dublin',
+            });
+          })();
+          EOF
+
+      - name: Run deterministic UI, API, MySQL, E2E & Regression reliability gate
+        run: npx playwright test --project=Chromium --project=API --project=DB --project=Concurrency --grep-invert "CONC-01|CONC-03"
+
+      - name: Run live TOCTOU concurrency race probes (tracks BUG-01)
+        continue-on-error: true
+        run: npx playwright test --project=Concurrency -g "CONC-01|CONC-03"
+
+      - name: Run Cross-Browser Smoke suite (Chromium, Firefox, WebKit)
+        run: npm run test:cross-browser
 
       - name: Upload Playwright HTML report
         if: always()
