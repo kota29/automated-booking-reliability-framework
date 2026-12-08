@@ -1,36 +1,47 @@
-import { Reporter, TestCase, TestError, TestResult, TestStep } from "@playwright/test/reporter";
-const winston = require(`winston`);
+import fs from 'fs';
+import path from 'path';
+import { Reporter, TestCase, TestError, TestResult, TestStep } from '@playwright/test/reporter';
+import winston from 'winston';
 
-const console = new winston.transports.Console();
+const logsDir = path.resolve(__dirname, 'logs');
+if (!fs.existsSync(logsDir)) {
+  fs.mkdirSync(logsDir, { recursive: true });
+}
+
 const logger = winston.createLogger({
-    level: 'info',
-    format: winston.format.json(),
-    transports: [
-        // - Write all logs with importance level of `info` or less than it
-        new winston.transports.File({ filename: 'logs/info.log', level: 'info' }),
-    ],
+  level: 'info',
+  format: winston.format.combine(winston.format.timestamp(), winston.format.json()),
+  transports: [
+    new winston.transports.File({ filename: path.join(logsDir, 'info.log'), level: 'info' }),
+    new winston.transports.Console({
+      format: winston.format.combine(
+        winston.format.colorize(),
+        winston.format.printf(({ level, message }) => `[${level}] ${String(message)}`),
+      ),
+    }),
+  ],
 });
 
-// Writes logs to console
-logger.add(console);
-
 export default class CustomReporterConfig implements Reporter {
+  onTestBegin(test: TestCase): void {
+    logger.info(`Test Started: ${test.title}`);
+  }
 
-    onTestBegin(test: TestCase): void {
-        logger.info(`Test Case Started : ${test.title}`);
-    }
+  onTestEnd(test: TestCase, result: TestResult): void {
+    const label =
+      test.expectedStatus === 'failed'
+        ? `${result.status} (expected: failed / known defect)`
+        : result.status;
+    logger.info(`Test Completed: ${test.title} | Status: ${label} (${result.duration}ms)`);
+  }
 
-    onTestEnd(test: TestCase, result: TestResult): void {
-        logger.info(`Test Case Completed : ${test.title} Status : ${result.status}`);
+  onStepBegin(_test: TestCase, _result: TestResult, step: TestStep): void {
+    if (step.category === 'test.step') {
+      logger.info(`Step: ${step.title}`);
     }
+  }
 
-    onStepBegin(test: TestCase, result: TestResult, step: TestStep): void {
-        if (step.category === `test.step`) {
-            logger.info(`Executing Step : ${step.title}`);
-        }
-    }
-
-    onError(error: TestError): void {
-        logger.error(error.message);
-    }
+  onError(error: TestError): void {
+    logger.error(error.message ?? 'Unknown test error');
+  }
 }

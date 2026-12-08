@@ -1,183 +1,115 @@
-import { PlaywrightTestConfig, devices } from '@playwright/test';
-import { testConfig } from './testConfig';
+import { PlaywrightTestConfig } from '@playwright/test';
 import { OrtoniReportConfig } from 'ortoni-report';
+import { testConfig } from './testConfig';
 
-const ENV = process.env.ENV || process.env.npm_config_ENV; // Support both modern and legacy patterns
-const isCI = !!process.env.CI; // Detect if running in CI environment
-const validEnvironments = [`qa`, `dev`, `qaApi`, `devApi`] as const;
-type TestEnvironment = typeof validEnvironments[number];
+// Ensure local application traffic bypasses any host/sandbox HTTP proxy
+process.env.NO_PROXY = process.env.NO_PROXY
+  ? `${process.env.NO_PROXY},127.0.0.1,localhost`
+  : '127.0.0.1,localhost';
+process.env.no_proxy = process.env.NO_PROXY;
 
-if (!ENV || !validEnvironments.includes(ENV as TestEnvironment)) {
-  console.log(`Please provide a correct environment value after command like "--ENV=qa|dev|qaApi|devApi"`);
-  process.exit();
-}
+const isCI = Boolean(process.env.CI);
 
-const currentEnvironment = ENV as TestEnvironment;
-const ignoreHTTPSErrorsByEnvironment: Record<TestEnvironment, boolean> = {
-  qa: false,
-  dev: true,
-  qaApi: true,
-  devApi: true,
-};
-const ignoreHTTPSErrors = ignoreHTTPSErrorsByEnvironment[currentEnvironment];
-
-const reportConfig: OrtoniReportConfig = {
+const ortoniConfig: OrtoniReportConfig = {
   base64Image: true,
-  title: "Playwright Framework with Typescript",
-  filename: "OrtoniHtmlReport",
-  authorName: "Akshay Pai",
-  folderPath: "html-report",
-  projectName: "Playwright Framework with Typescript",
-}
+  title: 'Automated Booking Reliability Framework',
+  filename: 'OrtoniHtmlReport',
+  authorName: 'Karthik Kota',
+  folderPath: 'html-report',
+  projectName: 'Easy!Appointments QA Reliability Suite',
+};
+
+const browserTestMatch = [
+  'tests/ui/**/*.spec.ts',
+  'tests/e2e/**/*.spec.ts',
+  'tests/regression/**/*.spec.ts',
+];
 
 const config: PlaywrightTestConfig = {
+  globalSetup: './global-setup',
+  timeout: 60000,
+  expect: {
+    timeout: 10000,
+  },
+  retries: isCI ? 1 : 0,
+  workers: isCI ? 2 : 3,
+  fullyParallel: false,
 
-  //Global Setup to run before all tests
-  globalSetup: `./global-setup`,
-
-  //sets timeout for each test case
-  timeout: 120000,
-
-  //number of retries if test case fails
-  retries: 0,
-
-  //Reporters
   reporter: isCI
-    ? [[`./CustomReporterConfig.ts`], [`allure-playwright`], [`blob`]]
-    : [[`./CustomReporterConfig.ts`], [`allure-playwright`], [`html`, { outputFolder: 'html-report', open: 'never' }], ['ortoni-report', reportConfig]],
+    ? [
+        ['./CustomReporterConfig.ts'],
+        ['allure-playwright'],
+        ['html', { outputFolder: 'playwright-report', open: 'never' }],
+        ['junit', { outputFile: 'test-results/junit-results.xml' }],
+        ['blob'],
+      ]
+    : [
+        ['./CustomReporterConfig.ts'],
+        ['allure-playwright'],
+        ['html', { outputFolder: 'playwright-report', open: 'never' }],
+        ['ortoni-report', ortoniConfig],
+      ],
+
+  use: {
+    baseURL: testConfig.baseUrl,
+    ignoreHTTPSErrors: true,
+    acceptDownloads: true,
+    screenshot: 'only-on-failure',
+    video: 'retain-on-failure',
+    trace: 'retain-on-failure',
+    actionTimeout: 15000,
+    navigationTimeout: 30000,
+  },
 
   projects: [
     {
-      name: `Chrome`,
+      name: 'Chromium',
+      testMatch: browserTestMatch,
       use: {
-        // Configure the browser to use.
-        browserName: `chromium`,
-
-        //Chrome Browser Config
-        channel: `chrome`,
-
-        //Picks Base Url based on User input
-        baseURL: testConfig[currentEnvironment],
-
-        //Browser Mode
-        headless: isCI ? true : false,
-
-        //Browser height and width
-        viewport: { width: 1500, height: 730 },
-        ignoreHTTPSErrors,
-
-        //Enable File Downloads in Chrome
-        acceptDownloads: true,
-
-        //Artifacts
-        screenshot: `only-on-failure`,
-        video: `retain-on-failure`,
-        trace: `retain-on-failure`,
-
-        //Slows down execution by ms
-        launchOptions: {
-          slowMo: 0
-        }
-      },
-    },
-    {
-      name: `Chromium`,
-      use: {
-        browserName: `chromium`,
-        baseURL: testConfig[currentEnvironment],
+        browserName: 'chromium',
         headless: true,
-        viewport: { width: 1500, height: 730 },
-        ignoreHTTPSErrors,
-        acceptDownloads: true,
-        screenshot: `only-on-failure`,
-        video: `retain-on-failure`,
-        trace: `retain-on-failure`,
-        launchOptions: {
-          slowMo: 0
-        }
+        viewport: { width: 1440, height: 900 },
       },
     },
-
     {
-      name: `Firefox`,
+      name: 'Firefox',
+      testMatch: browserTestMatch,
       use: {
-        browserName: `firefox`,
-        baseURL: testConfig[currentEnvironment],
+        browserName: 'firefox',
         headless: true,
-        viewport: { width: 1500, height: 730 },
-        ignoreHTTPSErrors,
-        acceptDownloads: true,
-        screenshot: `only-on-failure`,
-        video: `retain-on-failure`,
-        trace: `retain-on-failure`,
-        launchOptions: {
-          slowMo: 0
-        }
-      },
-    },
-
-    {
-      name: `Edge`,
-      use: {
-        browserName: `chromium`,
-        channel: `msedge`,
-        baseURL: testConfig[currentEnvironment],
-        headless: false,
-        viewport: { width: 1500, height: 730 },
-        ignoreHTTPSErrors,
-        acceptDownloads: true,
-        screenshot: `only-on-failure`,
-        video: `retain-on-failure`,
-        trace: `retain-on-failure`,
-        launchOptions: {
-          slowMo: 0
-        }
+        viewport: { width: 1440, height: 900 },
       },
     },
     {
-      name: `WebKit`,
+      name: 'WebKit',
+      testMatch: browserTestMatch,
       use: {
-        browserName: `webkit`,
-        baseURL: testConfig[currentEnvironment],
+        browserName: 'webkit',
         headless: true,
-        viewport: { width: 1500, height: 730 },
-        ignoreHTTPSErrors,
-        acceptDownloads: true,
-        screenshot: `only-on-failure`,
-        video: `retain-on-failure`,
-        trace: `retain-on-failure`,
-        launchOptions: {
-          slowMo: 0
-        }
+        viewport: { width: 1440, height: 900 },
       },
     },
     {
-      name: `Device`,
+      name: 'API',
+      testMatch: ['tests/api/**/*.spec.ts'],
       use: {
-        ...devices[`Pixel 4a (5G)`],
-        browserName: `chromium`,
-        channel: `chrome`,
-        baseURL: testConfig[currentEnvironment],
-        headless: true,
-        ignoreHTTPSErrors,
-        acceptDownloads: true,
-        screenshot: `only-on-failure`,
-        video: `retain-on-failure`,
-        trace: `retain-on-failure`,
-        launchOptions: {
-          slowMo: 0
-        }
+        baseURL: testConfig.baseUrl,
       },
     },
     {
-      name: `DB`
+      name: 'DB',
+      testMatch: ['tests/db/**/*.spec.ts'],
+      workers: 1,
     },
     {
-      name: `API`,
+      name: 'Concurrency',
+      testMatch: ['tests/concurrency/**/*.spec.ts'],
+      workers: 1,
       use: {
-        baseURL: testConfig[currentEnvironment]
-      }
-    }
+        baseURL: testConfig.baseUrl,
+      },
+    },
   ],
 };
+
 export default config;

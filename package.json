@@ -1,53 +1,57 @@
 {
-  "name": "playwright-typescript-playwright-test",
+  "name": "automated-booking-reliability-framework",
   "version": "1.0.0",
-  "description": "Playwright Framework with Typescript",
-  "main": "index.js",
+  "description": "Production-style QA Automation & Booking Reliability Framework for Easy!Appointments using Playwright, TypeScript, REST API, and MySQL",
+  "main": "playwright.config.ts",
   "engines": {
     "node": ">=20.0.0"
   },
   "scripts": {
-    "test": "cross-env ENV=%ENV% npx playwright test",
-    "test:single": "cross-env ENV=%ENV% npx playwright test Interactions.test.ts --project=Chrome",
-    "test:parallel": "cross-env ENV=%ENV% npx playwright test --grep @Smoke --project=Chrome",
-    "test:serial": "cross-env ENV=%ENV% npx playwright test --grep @Smoke --workers=1 --project=Chrome",
-    "test:serial:ci": "npx playwright test --grep @Smoke --workers=1 --project=Chrome",
-    "test:shard": "cross-env ENV=%ENV% npx playwright test --grep @Smoke --workers=1 --project=Chrome --reporter=blob --shard=%SHARD_INDEX%/%SHARD_TOTAL%",
-    "test:shard:ci": "npx playwright test --grep @Smoke --workers=1 --project=Chrome --reporter=blob --shard=${SHARD_INDEX}/${SHARD_TOTAL}",
-    "test:merge:reports": "npx playwright merge-reports --reporter html ./all-blob-reports",
-    "test:ui": "cross-env ENV=%ENV% npx playwright test --grep @Smoke --ui",
-    "test:api": "cross-env ENV=%ENV% npx playwright test --grep @API --workers=1 --project=API",
-    "test:db": "cross-env ENV=%ENV% npx playwright test DB.test.ts --project=DB",
-    "test:record": "npx playwright codegen",
-    "test:visual": "cross-env ENV=%ENV% npx playwright test visualComparision.test.ts --project=Chrome",
-    "test:device": "cross-env ENV=%ENV% npx playwright test Emulation.test.ts --project=Device",
-    "allureReport": "allure serve",
-    "lighthouse": "node tests/lighthouse/Lighthouse.js",
-    "test:accessibility": "cross-env ENV=%ENV% npx playwright test Axe.test.ts --project=Chrome"
+    "test": "npx playwright test --project=Chromium --project=API --project=DB --project=Concurrency",
+    "test:all": "npx playwright test",
+    "test:smoke": "npx playwright test --grep @Smoke --project=Chromium --project=API --project=DB",
+    "test:regression": "npx playwright test --grep @Regression --project=Chromium --project=API --project=DB --project=Concurrency",
+    "test:ui": "npx playwright test --project=Chromium tests/ui",
+    "test:e2e": "npx playwright test --project=Chromium tests/e2e",
+    "test:api": "npx playwright test --project=API",
+    "test:db": "npx playwright test --project=DB",
+    "test:concurrency": "npx playwright test --project=Concurrency",
+    "test:defect-regression": "npx playwright test --project=Chromium tests/regression",
+    "test:cross-browser": "npx playwright test --grep @Smoke --project=Chromium --project=Firefox --project=WebKit",
+    "test:headed": "npx playwright test --project=Chromium --headed",
+    "typecheck": "npx tsc --noEmit",
+    "lint": "npx eslint .",
+    "format": "npx prettier --write \"**/*.{ts,js,json,md}\"",
+    "format:check": "npx prettier --check \"**/*.{ts,js,json}\"",
+    "report:html": "npx playwright show-report html-report",
+    "report:allure": "npx allure serve allure-results"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/akshayp7/playwright-typescipt-playwright-test.git"
+    "url": "https://github.com/kota29/automated-booking-reliability-framework.git"
   },
-  "author": "Akshay Pai",
+  "author": "Karthik Kota (adapted from Akshay Pai's playwright-typescript-playwright-test)",
   "license": "MIT",
   "dependencies": {
     "@axe-core/playwright": "^4.11.3",
-    "cross-env": "^10.1.0",
     "@playwright/test": "^1.60.0",
     "@types/crypto-js": "^4.2.2",
     "@typescript-eslint/eslint-plugin": "^8.59.3",
     "@typescript-eslint/parser": "^8.59.3",
+    "ajv": "^8.18.0",
     "allure-playwright": "^3.8.0",
+    "cross-env": "^10.1.0",
     "crypto-js": "^4.2.0",
+    "dotenv": "^17.4.0",
     "eslint": "^9.39.2",
     "eslint-plugin-import": "^2.32.0",
     "exceljs": "^4.4.0",
-    "lighthouse": "^9.6.8",
+    "mysql2": "^3.22.0",
     "ortoni-report": "^4.0.8",
-    "pdfjs-dist-es5": "^2.13.216",
-    "pg": "^8.21.0",
     "typescript": "^6.0.3",
     "winston": "^3.19.0"
+  },
+  "devDependencies": {
+    "prettier": "^3.8.1"
   }
 }

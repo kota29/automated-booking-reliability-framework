@@ -1,15 +1,24 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": ["ES2022", "DOM", "DOM.Iterable", "ESNext.Disposable"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": ["node"],
-    "strict": false,
+    "strict": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "noUncheckedIndexedAccess": false,
     "skipLibCheck": true,
-    "esModuleInterop": true,                             /*This is for "path" module import*/
-    "paths": {                                           /* Specify a set of entries that re-map imports to additional lookup locations. */
-      "@pages/*":["./pageFactory/pageRepository/*"],
-      "@objects/*":["./pageFactory/objectRepository/*"],
-      "@lib/*":["./lib/*"],
-    }                             
-  }
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "noEmit": true,
+    "paths": {
+      "@pages/*": ["./pageFactory/pageRepository/*"],
+      "@lib/*": ["./lib/*"],
+      "@utils/*": ["./utils/*"]
+    }
+  },
+  "include": ["**/*.ts"],
+  "exclude": ["node_modules", "html-report", "playwright-report", "allure-results", "test-results"]
 }

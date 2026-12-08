@@ -1,8 +1,21 @@
+# Environment & secrets
+.env
+.env.local
+
+# Dependencies
 node_modules/
+
+# Playwright & test artifacts
 test-results/
+playwright-report/
+html-report/
+blob-report/
+all-blob-reports/
 allure-results/
 allure-report/
-Downloads/
-html-report.zip/
 logs/
-html-report/
+Downloads/
+
+# OS & IDE
+.DS_Store
+*.log

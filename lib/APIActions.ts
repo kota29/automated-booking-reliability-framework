@@ -1,47 +1,33 @@
-import fs from 'fs';
+import Ajv from 'ajv';
 import { APIResponse, expect } from '@playwright/test';
 
+const ajv = new Ajv({ allErrors: true, strict: false });
+
 export class APIActions {
+  async verifyStatusCode(response: APIResponse, expectedStatus = 200): Promise<void> {
+    const bodyText = await response.text().catch(() => '');
+    expect(
+      response.status(),
+      `Expected HTTP ${expectedStatus}, received ${response.status()} for ${response.url()}. Body: ${bodyText.slice(0, 400)}`,
+    ).toBe(expectedStatus);
+  }
 
-    getReqResHeaders(): Record<string, string> {
-        const apiKey = process.env.REQRES_API_KEY;
-        if (!apiKey) {
-            throw new Error(`REQRES_API_KEY is required because ReqRes now expects an x-api-key header.`);
-        }
-        return { 'x-api-key': apiKey };
-    }
+  validateJsonSchema(schema: object, payload: unknown, label = 'response'): void {
+    const validate = ajv.compile(schema);
+    const valid = validate(payload);
+    expect(
+      valid,
+      `JSON schema validation failed for ${label}: ${ajv.errorsText(validate.errors)}`,
+    ).toBe(true);
+  }
 
-    async verifyStatusCode(response: APIResponse): Promise<void> {
-        await expect(response, `200 Status code was not displayed.`).toBeOK();
-    }
-
-    async verifyResponseBody(expectedResponseBodyParams: string, responsePart: JSON, responseType: string): Promise<void> {
-        let status = true;
-        let fieldNames = `Parameter`;
-        const headers = expectedResponseBodyParams.split("|");
-        const responseToString = JSON.stringify(responsePart).trim();
-        for (let headerKey of headers) {
-            if (!(responseToString.includes(headerKey.trim()))) {
-                status = false;
-                fieldNames = fieldNames + `, ` + headerKey;
-                break;
-            }
-        }
-        expect(status, `${fieldNames} was not present in ${responseType}`).toBe(true);
-    }
-
-    async verifyResponseHeader(expectedResponseHeaderParams: string, responsePart: Array<{ name: string, value: string }>, responseType: string): Promise<void> {
-        const expectedHeaders = expectedResponseHeaderParams
-            .split(`,`)
-            .map(header => header.trim().toLowerCase())
-            .filter(Boolean);
-        const actualHeaders = new Set(responsePart.map(header => header.name.trim().toLowerCase()));
-        const missingHeaders = expectedHeaders.filter(header => !actualHeaders.has(header));
-
-        expect(missingHeaders, `${missingHeaders.join(`, `)} was not present in ${responseType}`).toEqual([]);
-    }
-
-    async readValuesFromTextFile(fileName: string): Promise<string> {
-        return fs.readFileSync(`./utils/api/${fileName}.txt`, `utf8`);
-    }
+  async verifyResponseHeaders(response: APIResponse, expectedHeaders: string[]): Promise<void> {
+    const actualHeaders = new Set(
+      response.headersArray().map((header) => header.name.trim().toLowerCase()),
+    );
+    const missing = expectedHeaders
+      .map((h) => h.trim().toLowerCase())
+      .filter((h) => !actualHeaders.has(h));
+    expect(missing, `Missing expected response headers: ${missing.join(', ')}`).toEqual([]);
+  }
 }

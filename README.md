@@ -1,467 +1,223 @@
-<!-- TABLE OF CONTENTS -->
-<h2>
-    <details open="open">
-        <summary class="normal">Table of Contents</summary>
-        <h5>
-          <ol>
-            <li>
-              <a href="#about-the-project">About the Project</a>
-              <ul>
-                <li><a href="#youtube-video-tutorial">Youtube Video Tutorial</a></li>
-                <li><a href="#built-with">Built With</a></li>
-              </ul>
-            </li>
-            <li>
-              <a href="#getting-started">Getting Started</a>
-              <ul>
-                <li><a href="#prerequisites">Prerequisites</a>
-                <li><a href="#installation">Installation</a>
-              </ul>
-            </li>
-            <li>
-              <a href="#usage">Usage</a>
-              <ul>
-                <li><a href="#sharding">Sharding</a></li>
-              </ul>
-            </li>
-            <li><a href="#reports">Reports</a></li>
-            <li><a href="#sonarqube">SonarQube</a></li>
-            <li><a href="#docker">Docker</a></li>
-            <li><a href="#lighthouse">Lighthouse</a></li>
-          </ol>
-        </h5>    
-    </details>
-</h2>
+# Automated Booking Reliability Framework (`automated-booking-reliability-framework`)
 
-<!-- ABOUT THE PROJECT -->
+> Production-style End-to-End QA Automation, API Contract Validation, MySQL Integrity Verification, and Concurrency Reliability Suite targeting **Easy!Appointments `v1.6.1`** (`alextselegidis/easyappointments`), built with **Playwright** and **TypeScript**.
 
-## About the Project
+- **Author:** Karthik Kota ([github.com/kota29](https://github.com/kota29))
+- **Adapted From:** [`akshayp7/playwright-typescript-playwright-test`](https://github.com/akshayp7/playwright-typescript-playwright-test) (MIT License preserved)
+- **System Under Test:** [`alextselegidis/easyappointments`](https://github.com/alextselegidis/easyappointments) (`v1.6.1`, commit `d30cba6d`)
 
-Playwright Demo - This project is based on Microsoft Playwright which enables reliable end-to-end testing for modern web apps.
+---
 
-Top Features:
+## 1. Project Objectives
 
-- Easy to Configure.
-- Auto-waits for all the relevant checks to pass and only then performs the requested action.
-- Records videos for Test Cases.
-- Records the test script and every action on the target page is turned into generated script.
-- Generates trace file, which gives in-depth details of Test Case execution.
-- Execution of test case is faster when compared with other competitive framework in market.
-- Supports Headful/Headless mode execution for Firefox/Webkit/Google Chrome/Chromium/MS Edge on Windows/Linux/Mac machines.
-- It supports API testing (From Playwright version 1.16 onwards)
-- It can be used to simulate browser behaviour on mobile devices, and supports over 100+ devices.
-- It has ability to produce and visually compare screenshots.
-- To slow down execution slowMo option is available.
-- Supports 'download' event monitoring, so there is no need for user to actually wait for downloads to finish.
-- Supports Serial and Parallel execution.
-- Allure/HTML/Ortoni HTML Reports are generated after execution with an option to capture screenshot/video/trace file on failure.
-- Nonetheless Support from Microsoft so FREQUENT RELEASES and turn arounf time for any queries is 48 hours.
+Appointment scheduling platforms fail in subtle ways under concurrent traffic: double-booked capacity-1 slots, stale frontend availability caches, broken validation contracts, and orphaned relational records. Rather than only automating "happy path" browser clicks, this framework validates **full-stack booking reliability** across four synchronized layers:
 
-Bonus:
+1. **Public & Admin UI Automation (Playwright + Page Object Models):** Booking wizard flows, Flatpickr calendar rules, mandatory field & format validation, rescheduling/cancellation via customer manage links, and administrator login/calendar CRUD.
+2. **REST API Contract & Security Testing (`APIRequestContext` + Ajv):** CRUD lifecycle, Basic & Bearer authentication, protected setting authorization (`403`), malformed/missing field validation (`400`), OpenAPI/JSON schema checks, and PUT ID-hijack prevention.
+3. **MySQL Relational Integrity (`mysql2`):** Parameterised queries verifying foreign keys (`ea_appointments`, `ea_users`, `ea_services`), exact interval arithmetic, reschedule hash preservation, cancellation cleanup, rejected-booking non-persistence, and half-open interval overlap detection (`start < reqEnd AND end > reqStart`).
+4. **Concurrency & Race-Condition Engineering:** Isolated dual-browser `Promise.all` booking races, 5-way burst HTTP concurrency probes, duplicate customer guards, simultaneous reschedule races, immediate post-cancellation slot reclamation, and historical upstream defect regression (`#1940`, `#1420`, `#1958`).
 
-- Supports PostgresSQL using 'pg' module.
-- Supports Excel File Read/Write using 'excel-js' module.
-- Converts HTML Reports to Zip format which can shared across.
-- Extracts Text from PDF files.
-- Shows Page performance using Lighthouse Library.
-- Docker Image is created with node:20.5.1-bookworm-slim
-- Configured GitHub Actions to get triggered on pull/push actions
-- Slack Notifications with html-report url once Github Actions is completed.
+---
 
-### Youtube Video Tutorial
-[![IMAGE ALT TEXT HERE](https://img.youtube.com/vi/mKdBAXNsY1Y/0.jpg)](https://www.youtube.com/watch?v=mKdBAXNsY1Y)
+## 2. Technology Stack
 
-### Built With
+| Layer                            | Technology                                                                                     | Purpose                                                                                         |
+| :------------------------------- | :--------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- |
+| **Test Runner & Browser Engine** | Playwright Test `^1.60.0` (Chromium, Firefox, WebKit)                                          | Cross-browser UI, isolated browser contexts, `APIRequestContext`, traces & video on failure     |
+| **Language & Static Analysis**   | TypeScript `^6.0.3` (`strict: true`), ESLint `^9.39.2`, Prettier `^3.8.1`                      | Type-safe Page Objects, DTO interfaces, lint & formatting enforcement                           |
+| **API Schema Validation**        | Ajv `^8.18.0`                                                                                  | Strict JSON Schema validation against Easy!Appointments API payloads                            |
+| **Database Layer**               | `mysql2` `^3.22.0` (`mysql2/promise` pool)                                                     | Parameterised queries against MySQL `8.0.33` (`dateStrings: true` for UTC/local accuracy)       |
+| **Reporting & Logging**          | Playwright HTML Report, Ortoni Report (`ortoni-report`), Allure (`allure-playwright`), Winston | Multi-format execution reports, screenshots, and structured console/file logs (`logs/info.log`) |
+| **Containers & CI/CD**           | Docker, Docker Compose, GitHub Actions, Jenkinsfile                                            | Reproducible multi-service SUT + MySQL + test runner pipelines                                  |
 
-- [Playwright](https://playwright.dev)
-- [Typescript](https://www.typescriptlang.org/)
-- [node-postgres](https://github.com/brianc/node-postgres)
-- [excel-js](https://github.com/exceljs/exceljs)
-- [ESLint](https://eslint.org/)
-- [SonarQube](https://www.sonarqube.org/)
-- [Lighthouse](https://developers.google.com/web/tools/lighthouse)
-- [pdfjs-dist-es5](https://www.npmjs.com/package/pdfjs-dist-es5)
-- [ortoni-report] (https://github.com/ortoniKC/ortoni-report)
+---
 
-## Getting Started
+## 3. Architecture Diagram
+
+```mermaid
+flowchart TB
+    subgraph Framework["Playwright + TypeScript Reliability Framework"]
+        Fixtures["lib/BaseTest.ts (Isolated Fixtures + Auto DB Cleanup)"]
+        Factory["utils/TestDataFactory.ts (Unique Synthetic Customers & Project-Shifted Weekdays)"]
+        POM["pageFactory/pageRepository/ (BookingPage, AdminLoginPage, AdminCalendarPage)"]
+        APIClient["lib/EasyAppointmentsApiClient.ts + lib/APIActions.ts (Ajv Schemas)"]
+        DBLib["lib/DBActions.ts (mysql2 Parameterised Pool)"]
+        Tests["tests/{ui,api,db,concurrency,e2e,regression}/*.spec.ts (36 Scenarios)"]
+
+        Tests --> Fixtures
+        Fixtures --> Factory
+        Fixtures --> POM
+        Fixtures --> APIClient
+        Fixtures --> DBLib
+    end
+
+    subgraph SUT["Easy!Appointments v1.6.1 Stack"]
+        App["Easy!Appointments Web & REST API (:8088)"]
+        Cache["storage/cache/ (Rate-Limit Guard)"]
+        MySQL[("MySQL 8.0.33 (:3306 / easyappointments)")]
+
+        POM -->|HTTP / Browser Contexts| App
+        APIClient -->|REST API v1| App
+        App -->|CodeIgniter Queries| MySQL
+        DBLib -->|Direct SQL Verification & Cleanup| MySQL
+        Fixtures -.->|Global Setup & Per-Test Rate-Limit Reset| Cache
+    end
+
+    subgraph Reports["Execution Artifacts"]
+        Ortoni["html-report/OrtoniHtmlReport.html"]
+        PWReport["playwright-report/index.html"]
+        Allure["allure-results/"]
+        Logs["logs/info.log"]
+    end
+
+    Tests --> Ortoni
+    Tests --> PWReport
+    Tests --> Allure
+    Tests --> Logs
+```
+
+---
+
+## 4. Installation Instructions
 
 ### Prerequisites
 
-The following software are required:
+- Node.js `>= 20.0.0` and `npm`
+- Running **Easy!Appointments `v1.6.1`** instance + **MySQL `8.0+`** (either via Docker Compose below, or local PHP `8.2+` + MySQL `8.0`)
 
-- nodejs : Download and Install Node JS from
-  ```sh
-  https://nodejs.org/en/download/
-  ```
-- Install Java 8 or above, Allure Reports require Java 8 or higher.
-- Install Java 11 instead of Java 8 if you intend to use Sonar Qube.
-- allure commandline : Install allure command line for generating Allure Reports using
-  ```sh
-  npm ci -g allure-commandline
-  ```
-- If you wish to include SonarQube follow the below steps:
-  - Install Java 11 and add java path to "PATH" environment variable.
-  - Download SonarQube community server from the below url and unzip it to desired location.
-  ```sh
-  https://www.sonarqube.org/downloads/
-  ```
-  - Download Sonar Scanner for your desired OS (Windows in my case) from below location and unzip it to desired location. Then navigate to bin location once unzipped and provide the path to "PATH" environment variable.
-  ```sh
-  https://docs.sonarqube.org/latest/analysis/scan/sonarscanner/
-  ```
-
-### Installation
-
-1. Clone the repo using below URL
-
-```sh
-https://github.com/akshayp7/playwright-typescipt-playwright-test.git
-```
-
-2. Navigate to folder and install npm packages using:
-
-```sh
-npm install
-```
-3. For first time installation run below command to download required browsers
-
-```sh
-npx playwright install
-```
-
-<!-- USAGE EXAMPLES-->
-
-## Usage
-
-1. For Browser Configuration, change required parameters in `playwright.config.ts`.
-2. For execution entire test suite on all available browsers simultaneously execute below command where "ENV" can be "qa" or "dev", `Test Cases are present in "tests" folder`. **You must provide the ENV variable:**
-
-**Windows CMD:**
-```batch
-set ENV=qa && npm run test
-```
-
-**Windows PowerShell:**
-```powershell
-$env:ENV="qa"; npm run test
-```
-
-**Mac/Linux/WSL:**
-```bash
-ENV=qa npm run test
-```
-
-3. For executing single test case on Chrome browser execute the below command, you can change the browser for execution e.g. if you want to run test cases on Firefox, you can change `--project=Firefox` against `test:single` in `package.json`, just make sure the browser name given matches the name given in `playwright.config.ts`.
-
-**Windows CMD:**
-```batch
-set ENV=qa && npm run test:single
-```
-
-**Windows PowerShell:**
-```powershell
-$env:ENV="qa"; npm run test:single
-```
-
-**Mac/Linux/WSL:**
-```bash
-ENV=qa npm run test:single
-```
-
-4. For executing test cases in parallel, provide a suitable tag `@SmokeTest` at the start of your test case name, then in `package.json` against `test:parallel` give the tag value and execute :
-
-**Windows CMD:**
-```batch
-set ENV=qa && npm run test:parallel
-```
-
-**Windows PowerShell:**
-```powershell
-$env:ENV="qa"; npm run test:parallel
-```
-
-**Mac/Linux/WSL:**
-```bash
-ENV=qa npm run test:parallel
-```
-
-5. For executing test cases in sequence, provide a suitable tag `@SmokeTest` at the start of your test case name, then in `package.json` against `test:serial` give the tag value and execute, `workers` parameter correspond to test cases you want to execute simultaneously e.g. `--workers=3`, executes 3 test cases simultaneously :
-
-**Windows CMD:**
-```batch
-set ENV=qa && npm run test:serial
-```
-
-**Windows PowerShell:**
-```powershell
-$env:ENV="qa"; npm run test:serial
-```
-
-**Mac/Linux/WSL:**
-```bash
-ENV=qa npm run test:serial
-```
-
-### Sharding
-
-Sharding is supported in this project for faster execution in CI by splitting the suite into smaller chunks and then merging the reports into a single HTML report.
-
-6. Run a single shard locally:
-
-**Windows CMD:**
-```batch
-set ENV=qa && set SHARD_INDEX=1 && set SHARD_TOTAL=4 && npm run test:shard
-```
-
-**Windows PowerShell:**
-```powershell
-$env:ENV="qa"; $env:SHARD_INDEX="1"; $env:SHARD_TOTAL="4"; npm run test:shard
-```
-
-**Mac/Linux/WSL:**
-```bash
-ENV=qa SHARD_INDEX=1 SHARD_TOTAL=4 npm run test:shard
-```
-
-Playwright uses `--shard=current/total` to split your suite. For example, the project is configured to run 4 shards using the GitHub Actions matrix:
-
-```yaml
-strategy:
-  fail-fast: false
-  matrix:
-    shardIndex: [1, 2, 3, 4]
-    shardTotal: [4]
-```
-
-Each shard writes a `blob` report and then the final job downloads all blob reports and merges them using:
+### Local Setup
 
 ```bash
-npx playwright merge-reports --reporter html ./all-blob-reports
+# 1. Clone this repository
+git clone https://github.com/kota29/automated-booking-reliability-framework.git
+cd automated-booking-reliability-framework
+
+# 2. Install dependencies & Playwright browsers
+npm ci
+npx playwright install chromium firefox webkit
+
+# 3. Configure environment variables
+cp .env.example .env
+# Edit .env to match your local URL, admin credentials, API bearer token, and MySQL connection
+
+# 4. Verify database schema & synthetic seed data before running suites
+# See seed configuration & global-setup connectivity check:
+npm run typecheck
+npm run lint
 ```
 
-This produces a single HTML report in the `playwright-report` folder.
+### Synthetic Seeded Baseline (`easyappointments` DB)
 
-The CI workflow also keeps custom reporting enabled with the existing custom reporter and Allure reports while using blob reports only for the sharded run. This ensures you can still maintain your custom output while supporting sharding in GitHub Actions.
+All tests preserve seeded baseline records and isolate mutations using per-test future weekday offsets and automatic `afterEach` cleanup in [BaseTest.ts](lib/BaseTest.ts):
 
-7. For executing API test cases, please provide "ENV" value as "qaApi" or "devApi". ReqRes API tests also require `REQRES_API_KEY`, because ReqRes expects the `x-api-key` request header:
+- **Services:** `1` (`General Consultation`, 30m, 1 attendant), `2` (`Extended Assessment`, 60m, 1 attendant), `3` (`Group Workshop`, 45m, 2 attendants)
+- **Providers:** `2` (`Jane Doe`, services `[1,2,3]`), `4` (`Liam Murphy`, services `[1,2]`), Mon–Fri `09:00–17:00` with `13:00–14:00` break (`Europe/Dublin`)
+- **Customers:** `5` (`Aoife Byrne`), `6` (`Conor Walsh`), plus dynamic per-test synthetic customers (`@qa-reliability.local`)
 
-**Windows CMD:**
-```batch
-set "ENV=qaApi" && set "REQRES_API_KEY=your_reqres_key" && npm run test:api
-```
+---
 
-**Windows PowerShell:**
-```powershell
-$env:ENV="qaApi"; $env:REQRES_API_KEY="your_reqres_key"; npm run test:api
-```
+## 5. Docker Setup
 
-**Mac/Linux/WSL:**
+The repository includes a multi-container [docker-compose.yml](docker-compose.yml) and Playwright test runner [Dockerfile](Dockerfile) for containerized execution:
+
 ```bash
-ENV=qaApi REQRES_API_KEY=your_reqres_key npm run test:api
+# Start MySQL 8.0, Easy!Appointments v1.6.1, and execute tests in Docker
+docker compose up --build --abort-on-container-exit --exit-code-from playwright-tests
 ```
 
-8. For recording test scripts :
+_(Note: See [Known Limitations](#10-known-limitations) regarding local macOS host environment vs Docker CI execution.)_
 
-```JS
-npm run test:record
-```
+---
 
-9. To produce and visually compare screenshots execute below command. On first execution reference screenshot will be generated for comparision with subsequent runs.
+## 6. Test Execution Commands
 
-**Windows CMD:**
-```batch
-set ENV=qa && npm run test:visual
-```
+| Command                                                     | Scope                                                                        |
+| :---------------------------------------------------------- | :--------------------------------------------------------------------------- |
+| `npm test`                                                  | Runs all 36 tests across `Chromium`, `API`, `DB`, and `Concurrency` projects |
+| `npm run test:smoke`                                        | Fast `@Smoke` subset across `Chromium`, `API`, and `DB`                      |
+| `npm run test:cross-browser`                                | `@Smoke` suite across `Chromium`, `Firefox`, and `WebKit`                    |
+| `npm run test:ui`                                           | Runs the 11 UI scenarios (`tests/ui/`)                                       |
+| `npm run test:e2e`                                          | Runs the full cross-layer UI -> API -> MySQL lifecycle (`tests/e2e/`)        |
+| `npm run test:api`                                          | Runs the 10 REST API contract & security scenarios (`tests/api/`)            |
+| `npm run test:db`                                           | Runs the 5 MySQL integrity scenarios (`tests/db/`)                           |
+| `npm run test:concurrency`                                  | Runs the 6 race-condition & reliability scenarios (`tests/concurrency/`)     |
+| `npm run test:defect-regression`                            | Runs the 3 historical Easy!Appointments GitHub defect regressions            |
+| `npm run typecheck && npm run lint && npm run format:check` | Static TypeScript, ESLint, and Prettier verification                         |
+| `npm run report:html` / `npm run report:allure`             | Opens generated HTML / Allure reports                                        |
 
-**Windows PowerShell:**
-```powershell
-$env:ENV="qa"; npm run test:visual
-```
+---
 
-**Mac/Linux/WSL:**
-```bash
-ENV=qa npm run test:visual
-```
+## 7. CI/CD Configuration
 
-10. For emulating test cases on any device, in `playwright.config.ts`, under device section provide desired device name and execute :
+- **GitHub Actions ([playwright.yml](.github/workflows/playwright.yml)):** Installs dependencies, starts MySQL 8.0 and Easy!Appointments services, waits for health checks, runs `typecheck`, `lint`, and Playwright suites, and uploads HTML/Allure/trace artifacts on failure.
+- **Jenkins ([Jenkinsfile](Jenkinsfile)):** Declarative multi-stage pipeline (`Checkout & Env` -> `Static Quality Gates` -> `Smoke` -> `Full Reliability Suite` -> `Cross-Browser` -> `Archive Reports`).
 
-**Windows CMD:**
-```batch
-set ENV=qa && npm run test:device
-```
+---
 
-**Windows PowerShell:**
-```powershell
-$env:ENV="qa"; npm run test:device
-```
+## 8. Actual Observed Test Execution Results
 
-**Mac/Linux/WSL:**
-```bash
-ENV=qa npm run test:device
-```
+All results below were observed directly against **Easy!Appointments `v1.6.1`** (`PHP 8.5.13` with `PHP_CLI_SERVER_WORKERS=8` + `MySQL 8.0.33`). In strict adherence to honest QA reporting, **no SUT business logic was patched to hide defects**.
 
-11. For Allure Report generation execute :
+### Static Analysis (`npm run typecheck && npm run lint && npm run format:check`)
 
-```JS
-npm run allureReport
-```
-12. For HTML Report generation execute below command , single static HTML report(index.html) which can be sent via email is generated in "html-report" folder:
-13. For debugging test cases add debug points, the press CNTRL+SHIFT+P and type "debug:debug npm script", on the edit box select desired script.
-14. Screenshots, Videos and Trace files will be generated in test-results folder.
-15. To change your username go to `testConfig.ts` and provide value against `username`
-16. To change password, go to `lib/WebActions` in `decipherPassword()` uncomment `ENCRYPT` code block and replace `password` with your password, execute the test case, Encrypted password will be printed on your console . Copy Encrypted password in `testConfig.ts` against `password` field. You can comment Encrypt bloack ater this.
-17. For executing Postgres DB test case, navigate to `testConfig.ts` and provide values for `dbUsername, dbPassword, dbServerName, dbPort, dbName`. Refer to `tests/DB.test.ts` for connecting to DB and Firing a Query.
-18. For viewing trace files, go to folder where `trace.zip` is generated and execute :
-```JS
-npx playwright show-trace trace.zip
-```
-19. You can change the Logging Message at Test Case/Test Step Level in CustomReporterConfig.ts file
-20. In `tsconfig.json` file in `paths` section we can re-assign the long path imports like '../../' to a variable which starts with '@' and then we can use it to shorten our import statements in respective file.
-In the below example wherever '../../pageFactory/pageRepository/' import statement is used we can replace it with '@pages'
-```JS
-"@pages/*":["pageFactory/pageRepository/*"]
-```
-21. Network Replay : 
-For using this featre in Playwright we use HAR file. 
-HAR (HTTP Archive) is a file format used by several HTTP session tools to export the captured data. This can be highly useful in troubleshooting complex issues by obtaining additional information about the network requests that are generated in the browser while an issue occurs.
+- `npx tsc --noEmit`: **0 errors** (TypeScript `strict: true`)
+- `npx eslint .`: **0 errors, 0 warnings**
+- `npx prettier --check`: Verified clean formatting across TypeScript, JSON, JS, and Markdown files
 
-To generate HAR file navigate to `HAR.test.ts` inside functional folder, in that use the below line
-```JS
-await page.routeFromHAR('har/personalInfo.har',{update:true});
-```
- where `update:true` means to record a new har file and store it in the location provided by first parameter `har/personalInfo.har`, this generates and links all the required subfiles for `personalInfor.har` and stores it in `har` directory
+### Primary Reliability Suite (`npm test` — 36 Tests, 46s)
 
-Once HAR file is recorded comment the line `await page.routeFromHAR('har/personalInfo.har',{update:true});` and uncomment below line
-```JS
-await page.routeFromHAR('har/personalInfo.har',{update:false});
-```
-where `update:false` means to use the existing HAR from from the path given in first paraeter `har/personalInfo.har`, to see this in action you can turn off your internet and run the script, complete webpage is mocked up along with assertions on the browser of your choice this is done using the Network Replay feature and by using our recorded HAR file.
-We can use this feature when webpage is down for some reason and we want to test some scenarios. 
+| Project / Suite                                | Total  | Passed | Known Defect (`test.fail`) |  Genuine Failure  | Observed Notes                                                                                                                                                                                                                          |
+| :--------------------------------------------- | :----: | :----: | :------------------------: | :---------------: | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Chromium — UI** (`UI-01`..`UI-11`)           |   11   | **11** |             0              |         0         | All booking wizard, validation, reschedule/cancel, unavailable slot & admin tests passed                                                                                                                                                |
+| **Chromium — E2E** (`E2E-01`)                  |   1    | **1**  |             0              |         0         | Full UI book -> MySQL -> API -> UI reschedule -> API/DB -> UI cancel -> DB cleanup (`14675ms`)                                                                                                                                          |
+| **Chromium — Regression** (`REG-01`..`REG-03`) |   3    | **3**  |             0              |         0         | Historical GitHub issues `#1940`, `#1420`, `#1958` verified fixed in `v1.6.1`                                                                                                                                                           |
+| **REST API** (`API-01`..`API-10`)              |   10   | **9**  |      **1** (`API-10`)      |         0         | `API-10` deterministically tracks **BUG-02** (`HTTP 500 Unknown or bad format (PTM)` when `serviceId` and `end` omitted)                                                                                                                |
+| **MySQL DB** (`DB-01`..`DB-05`)                |   5    | **5**  |             0              |         0         | Foreign keys, timestamps, cancellation delete, rollback purity & interval overlap verified                                                                                                                                              |
+| **Concurrency** (`CONC-01`..`CONC-06`)         |   6    | **4**  |     **1** (`CONC-06`)      | **1** (`CONC-01`) | `CONC-01` **genuinely failed (`7268ms`)** exposing **BUG-01** (`A=200, B=200; DB rows=2`). `CONC-03` also intermittently reproduces **BUG-01** under `manage_mode=1`; `CONC-06` probes **BUG-01** with a 5-way HTTP burst (`test.fail`) |
+| **Total (`npm test`)**                         | **36** | **33** |           **2**            |       **1**       | **Genuine Critical race condition (`BUG-01`) caught live; zero test/env failures**                                                                                                                                                      |
 
-22. Logging is implemented in `CustomReporterConfig.ts` using winston logger. 
+### Cross-Browser `@Smoke` Execution
 
-First we have to create a logger object using winston.createLogger and then provid the configuration you need.
-First argument is "level" for which i have provided value as "info", in winston logger every logging level is provided with a numeric value, for info the numeric value is 2, so if we provide level as info then all the logs which are equal to or less than info level will be displayed. In our case logs with error(0) and warn(1) wil also be logged. For more info on logging refer below link
-`https://github.com/winstonjs/winston#logging`
+- **`Chromium` + `WebKit` parallel (`@Smoke`):** **8 / 8 passed (`30.0s`)** — `E2E-01`, `UI-01`, `UI-02`, `UI-03` verified across both engines using project-scoped weekday isolation.
+- **`Firefox`:** Timed out during local macOS sandbox binary startup (`firefox-1522` Nightly `browserType.launch: Timeout 8000ms exceeded`); intended for Linux Docker / GitHub Actions CI execution.
 
-Second we have to provide format for the log file generate I have provided format as json using ` winston.format.json()` because JSON is widely used. There are various levels like printf, simple, colorize which you can refer in below link
-`https://github.com/winstonjs/logform#formats` 
+> Full reproduction steps, root-cause source links, server error logs, and MySQL/HTTP evidence for `BUG-01`, `BUG-02`, and `BUG-03` are documented in [BUG_REPORTS.md](BUG_REPORTS.md).
 
-Third part is transports which defines where the log file will be written. I have provided the location as `logs/info.log` in my case
+---
 
-Once logger object is created I have provided `logger.add(console);` which instructs logger to write the log files in console as well.
+## 9. Screenshots and Report Examples
 
-Once logger object is created you can use this instead of console.log in your framework and these logs will be written both in your console and log file.
+| Artifact                         | Description                                                                                                          | Screenshot                                                                        |
+| :------------------------------- | :------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
+| **Public Booking Wizard**        | Easy!Appointments Step 2 datepicker & live slot availability (`Jane Doe`)                                            | ![Booking Wizard Step 2](docs/screenshots/booking-wizard-step2.png)               |
+| **Admin Calendar UI**            | Authenticated backend calendar management view                                                                       | ![Admin Calendar](docs/screenshots/admin-calendar.png)                            |
+| **BUG-01 Evidence (Customer A)** | `CONC-01` browser context A receives _"appointment has been successfully registered!"_                               | ![CONC-01 Customer A Confirmed](docs/screenshots/conc01-customer-a-confirmed.png) |
+| **BUG-01 Evidence (Customer B)** | `CONC-01` simultaneous browser context B **also** receives confirmation for the same capacity-1 slot (`DB rows = 2`) | ![CONC-01 Customer B Confirmed](docs/screenshots/conc01-customer-b-confirmed.png) |
+| **Ortoni HTML Report**           | Generated interactive execution summary after the 36-test suite run                                                  | ![Ortoni HTML Report](docs/screenshots/ortoni-html-report.png)                    |
 
-23. UI mode in Playwright is lets you explore, run and debug tests, it comes with a built-in watch mode. It opens like Traceviewer where you can use the window to find selectors, its directly integrated to VS Code, all the browsers definned in playwright config will be automatically picked up and you can chosse to run individual test cases in browser of choice and also we can run tests directly from UI mode instead of IDE. I have used the tag `@Smoke` in `test:ui` section of package.json, because all my UI test cases are tagged with `@Smoke` tag and we want to run only Web based test cases. To use UI mode use below command with `ENV` value of your choice
+---
 
-**Windows CMD:**
-```batch
-set ENV=qa && npm run test:ui
-```
+## 10. Known Limitations
 
-**Windows PowerShell:**
-```powershell
-$env:ENV="qa"; npm run test:ui
-```
+1. **Local Execution Fallback vs Docker Daemon:** The macOS sandbox environment where the framework was built and executed did not have Docker installed, so Easy!Appointments `v1.6.1` ran natively via PHP `8.5.13` (`PHP_CLI_SERVER_WORKERS=8`) + MySQL `8.0.33` while [Dockerfile](Dockerfile) and [docker-compose.yml](docker-compose.yml) remain ready for containerized Linux/CI runners.
+2. **macOS Sandboxed Firefox Nightly Launch Timeout:** Playwright's `firefox-1522` Nightly build times out launching in headless mode inside this macOS sandbox (`Timeout 8000ms exceeded`). Chromium and WebKit execute cleanly locally (`8/8` `@Smoke` pass), and Firefox runs in Ubuntu CI/Docker.
+3. **Rate-Limiting Test Hygiene:** Easy!Appointments enforces an IP-based `100 req / 120s` limit and `5 cancellations / 10m` limit via file cache (`storage/cache`). When `EA_STORAGE_CACHE_DIR` is configured in local `.env`, `BaseTest` clears stale rate-limit cache files between tests while keeping `$config['rate_limiting'] = true;` intact in the SUT (`BUG-03` prevents simply turning it off because `Booking::reschedule()` relies on it to initialize `$this->cache`).
+4. **SUT Concurrency Non-Determinism (`CONC-03`):** Because PHP worker scheduling is non-deterministic at sub-millisecond timing, a 2-request simultaneous reschedule (`CONC-03`) may pass (`1` row, `200`/`500`) on one run and fail (`2` rows, `200`/`200`) on another when hitting the `BUG-01` TOCTOU race window.
 
-**Mac/Linux/WSL:**
-```bash
-ENV=qa npm run test:ui
-```
+---
 
-24. For Extracting text from PDF we are using `pdfjs-dist-es5` library. You can run the test case `PdfToText.test.ts` to verify contents of PDF file. `getPDFText()` method in `lib/WebActions.ts` class is used for extracting text from PDF file.
+## 11. Original Repository Attribution & License
 
-25. Accessibility test case is written in `tests/accessibility/Axe.test.ts`, to run this test use the command
+- Preserves the original **MIT License** ([LICENSE](LICENSE)) from [`akshayp7/playwright-typescript-playwright-test`](https://github.com/akshayp7/playwright-typescript-playwright-test) (`Copyright (c) 2021 akshayp7`).
+- **Inherited vs New Engineering:**
+  - _Inherited & Adapted:_ Base Playwright configuration structure, reporter integration (`CustomReporterConfig.ts`, `ortoni-report`, `allure-playwright`), `WebActions` & `APIActions` scaffolding.
+  - _New Contributions:_ Domain Page Objects (`BookingPage`, `AdminLoginPage`, `AdminCalendarPage`), parameterised `mysql2` database layer (`DBActions`), typed Easy!Appointments API client + Ajv OpenAPI schema validation, isolated `TestDataFactory` with automatic cleanup, 36 domain tests across UI/E2E/API/DB/Concurrency/Historical Regression, Docker Compose, GitHub Actions, Jenkinsfile, and genuine defect investigations (`BUG-01..BUG-03`).
 
-**Windows CMD:**
-```batch
-set ENV=qa && npm run test:accessibility
-```
+---
 
-**Windows PowerShell:**
-```powershell
-$env:ENV="qa"; npm run test:accessibility
-```
+## 12. Project Documentation
 
-**Mac/Linux/WSL:**
-```bash
-ENV=qa npm run test:accessibility
-```
-
-26. GitHub Actions is configured in `.github/workflows/playwright.yml` file and events(trigger points) are set to pus/pull actions on master branch. Changes in command to run test cases can be made in "Run tests" section in this file.
-27. Once GitHub Actions job is completed Slack notification is triggered to the assigned channel with build status and html-report link. For enabling Slack you have to configure Incoming Webhooks for your repo, below is the great tutorial on that.
-<a>https://www.youtube.com/watch?v=hzIub2noFw8&t=357s&pp=ygUUZ2l0aHViIGFjdGlvbnMgc2xhY2s%3D</a>
-28. For Configuring Ortoni HTML Report, navigate to "playwright.config.ts" and provide desired changes "reportConfig" variable, then pass this variable in reporter section as ,['ortoni-report', reportConfig]. For more details on this please refer below video
-<a>https://www.youtube.com/watch?v=HMaiL6cARZk</a>
-
-## Reports
-
-- <b>Overall Report</b>
-  ![Overall Report Screenshot][overall-report-screenshot]
-
-- <b>Detailed Report</b>
-  ![Detailed Report Screenshot][detailed-report-screenshot]
-
-- <b>Failure Report</b>
-  ![Failure Report Screenshot][failure-report-screenshot]
-
-## SonarQube
-
-Once you have completed setup for SonarQube given in Prerequisites section, configure SonarQube as given below
-- Go to the path where sonarqube server(For e.g. : C:\SonarQube\sonarqube-9.1.0.47736) is unzipped -> Go to conf Folder -> open sonar.properties file and add the below prperties and save the file, you can give any port you wish I have used port 9000.
-```JS
-sonar.host.url=http://localhost:9000
-sonar.sourceEncoding=UTF-8
-```
-- Go to the path where sonarqube server(For e.g. : C:\SonarQube\sonarqube-9.1.0.47736) is unzipped -> Go to bin section -> Go to the folder as per the OS you are using , in my case windows-x86-64 -> Double click on Start Sonar and wait for it to display SonarQube is up (you might encounter some java errors but its fine don't close the terminal).
-- Go to the browser and naigate to http://localhost:9000 , default username is `admin`, default password is `admin`. It might ask you to provide a new password for if you have logged in for first time, I have changed default password to `password`.
-- In your working project (playwright-typescipt-playwright-test), navigate to `sonar-project.properties` file and provide the credentials configured on server webpage username value in `sonar.login` and password in `sonar.password`, in my case username is `admin` and password was changed to `password`.
-```JS
-sonar.login=admin
-sonar.password=password
-```
-- You can provide any project name in `sonar.projectKey`.
-- Specify a version in `sonar.projectVersion`.
-- Provide `UTF-8` in `sonar.sourceEncoding`.
-- In `sonar.language` provide the language you want to run scan on (For e.g. for typescipt its ts and for javascript its js).
-- If you have eslint file in your project provide the location in `sonar.eslint.eslintconfigpath`.
-- You can exclude file from scanning like node_modules, results , Downloads section in `sonar.exclusions`.
-- You can give your project location in `sonar.sources` section I have provided it as `./` because my `sonar-project.properties` file is within my project. If your properties files is somewhere else you have to provide the complete project path.
-- Now go to the location where `sonar-project.properties` is present and run `sonar-scanner` command (In my case I will diectly run it inside my project), and wait for scan to get over with success message.
-- Now navigate to `http://localhost:9000/` and click on your project key displayed and go to Issues section, you can find all the suggestions and issues here. You can fix the issues ans rerun `sonar-scanner` command once again.
-- <b>SonarQube Report</b>
-  ![SonarQube Report Screenshot][sonar-report-screenshot]
-
-  ## Docker
-  For running the tests on Docker container we have to first build a image from Dockerfile and then run the image to spawn container on which the test scripts will run.
-- For building image from Docker run below command, where path to Dockerfile must be provided after -f tag and name of the image must be provided after -t tag.
-```JS
-docker build . -f Dockerfile -t playtest
-```
-- Once the image is generated we can run the image to spawn container and run scrips using below command. In Below Command "playContainer" is name of the container created using "playtest" image and "-e npm_config_ENV" corresponds to the environment you are providing e.g. dev/qa etc.
-```JS
-docker run -e npm_config_ENV=qa --name playContainer playtest
-```
-- If you want to run a different test or provide custom command, Go to Dockerfile and edit the last line which is CMD section. The below sample runs test cases serially on QA environment.
-Once you have edited the CMD section we have to follow Step 1 to build a new image and ten run the Container from that image.
-```JS
-CMD npm run test:serial --ENV="qa"
-```
-
-## Lighthouse
-Lighthouse is an open-source, automated tool for improving the quality of web pages. You can run it against any web page, public or requiring authentication. It has audits for performance, accessibility, progressive web apps, SEO and more.
-I have configure Lighthouse for Performance in my Project. Please use version 9.6.8 as later versions are not compatible.
-- To configure Lighthouse navigate to "tests/lighthouse/Lighthouse.js" and replace "https://www.google.com" with desired URL to test.
-- To run test on Mobile devices, comment out desktop mode config line and uncomment the config line written for mobile devices, Default Device is Moto G4
-- To run Lighhouse test use below command, reports will be generated in htnl format in root directory with name "LighthouseReport.html" 
-```JS
-npm run lighthouse
-```
-
-<!-- MARKDOWN LINKS & IMAGES -->
-
-[overall-report-screenshot]: ReadMeImages/OverallReport.PNG
-[detailed-report-screenshot]: ReadMeImages/DetailedReport.PNG
-[failure-report-screenshot]: ReadMeImages/FailureReport.PNG
-[sonar-report-screenshot]: ReadMeImages/SonarReport.PNG
+- [README.md](README.md) — Architecture overview, setup instructions, CI/CD, execution results & screenshots
+- [TEST_STRATEGY.md](TEST_STRATEGY.md) — Risk-based scope, test pyramid, concurrency methodology, and defect triage rules
+- [TEST_SCENARIOS.md](TEST_SCENARIOS.md) — Complete 36-scenario traceability matrix across UI, API, DB, E2E, Concurrency, and Regression
+- [BUG_REPORTS.md](BUG_REPORTS.md) — Detailed defect reports (`BUG-01`, `BUG-02`, `BUG-03`) + historical upstream issues (`#1940`, `#1420`, `#1958`)

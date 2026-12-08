@@ -1,0 +1,67 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: ea-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: secret
+      MYSQL_DATABASE: easyappointments
+      MYSQL_USER: user
+      MYSQL_PASSWORD: password
+    ports:
+      - '3306:3306'
+    healthcheck:
+      test: ['CMD', 'mysqladmin', 'ping', '-h', 'localhost', '-u', 'root', '-psecret']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  easyappointments:
+    image: alextselegidis/easyappointments:1.6.1
+    container_name: ea-app
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      BASE_URL: http://localhost:8088
+      DB_HOST: mysql
+      DB_NAME: easyappointments
+      DB_USERNAME: user
+      DB_PASSWORD: password
+      LANGUAGE: english
+      DEBUG_MODE: 'false'
+    ports:
+      - '8088:80'
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -fsS http://localhost/ || exit 1']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  playwright:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ea-playwright-runner
+    depends_on:
+      easyappointments:
+        condition: service_healthy
+    environment:
+      ENV: docker
+      BASE_URL: http://easyappointments:80
+      API_BASE_URL: http://easyappointments:80/index.php/api/v1
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: user
+      DB_PASSWORD: password
+      DB_NAME: easyappointments
+      EA_ADMIN_USERNAME: administrator
+      EA_ADMIN_PASSWORD: administrator
+      EA_API_TOKEN: ea_local_test_api_token_2026
+      CI: 'true'
+    volumes:
+      - ./playwright-report:/app/playwright-report
+      - ./html-report:/app/html-report
+      - ./allure-results:/app/allure-results
+      - ./test-results:/app/test-results
+    profiles:
+      - test
