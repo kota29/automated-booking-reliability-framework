@@ -136,7 +136,7 @@ jobs:
               sunday: null,
             });
             await conn.execute(
-              `UPDATE ea_services SET name='General Consultation', duration=30, price=60, currency='EUR', slot_interval=30, availabilities_type='flexible', attendants_number=1 WHERE id=1`,
+              `UPDATE ea_services SET name='General Consultation', duration=30, price=60, currency='EUR', slot_interval=30, attendants_number=1 WHERE id=1`,
             );
             await conn.execute(`UPDATE ea_users SET timezone='Europe/Dublin' WHERE id IN (1,2)`);
             await conn.execute(`UPDATE ea_user_settings SET working_plan=? WHERE id_users=2`, [workingPlan]);
@@ -156,10 +156,10 @@ jobs:
               return r.json();
             };
             const s2 = await req('POST', '/services', {
-              name: 'Extended Assessment', duration: 60, price: 110, currency: 'EUR', slotInterval: 30, availabilitiesType: 'flexible', attendantsNumber: 1,
+              name: 'Extended Assessment', duration: 60, price: 110, currency: 'EUR', slotInterval: 30, attendantsNumber: 1,
             });
             const s3 = await req('POST', '/services', {
-              name: 'Group Workshop', duration: 45, price: 40, currency: 'EUR', slotInterval: 45, availabilitiesType: 'flexible', attendantsNumber: 2,
+              name: 'Group Workshop', duration: 45, price: 40, currency: 'EUR', slotInterval: 45, attendantsNumber: 2,
             });
             await req('PUT', '/providers/2', {
               firstName: 'Jane', lastName: 'Doe', email: 'jane@example.org', phone: '+10000000000', timezone: 'Europe/Dublin',
